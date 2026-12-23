@@ -1,6 +1,6 @@
 {
   "version": "v12.53.0-prod.01 (patches dev.5.mpp)",
-  "versionCode": 1,
-  "zipUrl": "https://github.com/dmk6091/piko-module/releases/download/1/twitter-piko-module-v12.53.0-prod.01-all.zip",
+  "versionCode": 2,
+  "zipUrl": "https://github.com/dmk6091/piko-module/releases/download/2/twitter-piko-module-v12.53.0-prod.01-all.zip",
   "changelog": "https://raw.githubusercontent.com/dmk6091/piko-module/update/build.md"
 }
