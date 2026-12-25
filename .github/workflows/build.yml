@@ -95,6 +95,34 @@ jobs:
             gh release create "$TAG" ./build/* --title "Release" --notes "$BODY"
           fi
 
+      - name: Mirror j-hc Morphe YouTube + YT Music into release
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN_ALT || secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ vars.REPO_ALT || github.repository }}
+        run: |
+          # Pull j-hc's current Morphe YouTube + YT Music (arm64) and keep them on
+          # our fixed "release" tag, so a fresh install after a ROM switch has every
+          # module in one place. They still auto-update from j-hc on-device.
+          JHC_RAW="https://raw.githubusercontent.com/j-hc/revanced-magisk-module/update"
+          JSONS=("youtube-morphe-update.json" "music-morphe (arm64-v8a)-update.json")
+          mkdir -p mirror
+          for jf in "${JSONS[@]}"; do
+            enc=$(jq -rn --arg s "$jf" '$s|@uri')
+            zurl=$(curl -fsSL "$JHC_RAW/$enc" | jq -r '.zipUrl // empty') || continue
+            [ -n "$zurl" ] || { echo "no zipUrl in $jf"; continue; }
+            curl -fsSL -o "mirror/${zurl##*/}" "$zurl" || echo "download failed: $zurl"
+          done
+          ls -lh mirror/ || true
+          if ls mirror/*.zip >/dev/null 2>&1; then
+            # drop previously mirrored versions (filename carries the version), then upload fresh
+            for old in $(gh release view release --json assets --jq '.assets[].name' | grep -E '^youtube-morphe|^music-morphe' || true); do
+              gh release delete-asset release "$old" -y || true
+            done
+            gh release upload release ./mirror/*.zip --clobber
+          else
+            echo "No YT/Music zips mirrored this run; leaving existing release assets untouched."
+          fi
+
       - name: Update modules changelog and update json
         id: update_config
         run: |
