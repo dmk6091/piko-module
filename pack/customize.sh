@@ -1,0 +1,11 @@
+#!/system/bin/sh
+ui_print ""
+ui_print "  ============================================"
+ui_print "   Piko Pack installer flashed."
+ui_print ""
+ui_print "   Open your root manager, find 'Piko Pack'"
+ui_print "   and tap its ACTION button to download and"
+ui_print "   install all 5 app modules from your release."
+ui_print "   (needs internet; reboot after it finishes)"
+ui_print "  ============================================"
+ui_print ""

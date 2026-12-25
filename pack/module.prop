@@ -1,0 +1,6 @@
+id=pikopack
+name=Piko Pack (all-in-one installer)
+version=v1.0
+versionCode=1
+author=dmk6091
+description=Downloads & installs all patched app modules (Twitter, Reddit, Instagram, YouTube, YT Music) from the piko-module release. Open your root manager and tap the ACTION button to install/update them all.

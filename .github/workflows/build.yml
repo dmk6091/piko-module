@@ -123,6 +123,18 @@ jobs:
             echo "No YT/Music zips mirrored this run; leaving existing release assets untouched."
           fi
 
+      - name: Build + attach all-in-one installer (Piko Pack)
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN_ALT || secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ vars.REPO_ALT || github.repository }}
+        run: |
+          # Tiny flashable module whose action.sh pulls every module zip from this
+          # release and installs them. It skips itself (name match *pikopack*).
+          if [ -d pack ]; then
+            ( cd pack && zip -r -q ../pikopack-installer.zip . -x '.*' )
+            gh release upload release pikopack-installer.zip --clobber
+          fi
+
       - name: Update modules changelog and update json
         id: update_config
         run: |
