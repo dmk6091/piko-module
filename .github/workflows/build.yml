@@ -45,9 +45,10 @@ jobs:
           GH_TOKEN: ${{ secrets.GH_TOKEN_ALT || secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ vars.REPO_ALT || github.repository }}
         run: |
-          TAG=$(gh release list -L 1 | awk -F '\t' '{print $3}')
-          if [ -z "$TAG" ]; then TAG=0; fi
-          echo "NEXT_VER_CODE=$((TAG + 1))" >> $GITHUB_OUTPUT
+          # Version code is decoupled from the release tag so every build can
+          # publish to one fixed release. Epoch seconds is monotonic and stays
+          # within a 32-bit signed int until 2038.
+          echo "NEXT_VER_CODE=$(date -u +%s)" >> $GITHUB_OUTPUT
 
       - name: Build modules/APKs
         env:
@@ -80,10 +81,13 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN_ALT || secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ vars.REPO_ALT || github.repository }}
-          TAG: ${{ steps.next_ver_code.outputs.NEXT_VER_CODE }}
+          TAG: release
           BODY: ${{ steps.get_output.outputs.BUILD_LOG }}
         run: |
           ls -lh ./build/*
+          # Publish to one fixed "release" tag. --clobber only replaces the
+          # files built this run; modules not rebuilt keep their existing zips
+          # in the release, so the latest release always holds every module.
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release edit "$TAG" --title "Release" --notes "$BODY"
             gh release upload "$TAG" ./build/* --clobber
@@ -113,7 +117,7 @@ jobs:
             UPDATE_JSON="${UPDATE_JSON##*/}"
             VER=$(echo "$ZIP_S" | grep version=)
             VER="${VER##*=}"
-            DLURL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/${{ steps.next_ver_code.outputs.NEXT_VER_CODE }}/${OUTPUT}"
+            DLURL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/release/${OUTPUT}"
             get_update_json "$VER" "$DLURL" >"../$UPDATE_JSON"
           done
           cd ..
@@ -146,7 +150,7 @@ jobs:
           APKS=""
           MODULES=""
           for OUTPUT in *; do
-            DL_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/${{ steps.next_ver_code.outputs.NEXT_VER_CODE }}/${OUTPUT}"
+            DL_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/release/${OUTPUT}"
             if [[ $OUTPUT = *.apk ]]; then
               APKS+="${NL}📦[${OUTPUT}](${DL_URL})"
             elif [[ $OUTPUT = *.zip ]]; then
